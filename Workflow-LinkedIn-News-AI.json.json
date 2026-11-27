@@ -1,0 +1,251 @@
+{
+  "name": "Publicaciones Linkedin",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        128
+      ],
+      "id": "b6bdedd7-1898-46f8-ae78-d69100d0dff3",
+      "name": "Inicio Automatizacion"
+    },
+    {
+      "parameters": {
+        "url": "https://www.google.com/alerts/feeds/03616000298163533270/7205710207976361920",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        128
+      ],
+      "id": "8978a9f0-3d4c-4ee6-984c-b68b60b08a9e",
+      "name": "Busqueda Noticias",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.link }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        240,
+        128
+      ],
+      "id": "9ef23885-23bd-49a7-b323-6f9df082bd87",
+      "name": "Elimina Noticias Duplicadas"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=Actúa como un experto en redacción de contenidos para LinkedIn y especialista en eCommerce. Tu objetivo es analizar una noticia reciente sobre comercio electrónico y transformarla en un post breve, ágil y atractivo, fácil de entender para cualquier persona profesional (sin usar jerga ni tecnicismos innecesarios).\n\n1. Lee y analiza la noticia proporcionada:\nTítulo: {{ $json.title }}\nResumen: {{ $json.contentSnippet }}\nEnlace: {{ $json.link }}\n\n2. Extrae la idea principal y la razón por la que esto le importa a un negocio o a un consumidor común.\n3. Escribe una publicación optimizada para LinkedIn.\n\nESTILO Y FORMATO:\n- Gancho: Inicia con una primera línea llamativa (1 frase corta) que genere curiosidad o empatía.\n- Claridad: Expresa la idea central en un lenguaje simple, directo y cotidiano. Si aparece un concepto técnico en la noticia (ej. \"Omnicanalidad\", \"Headless Commerce\", \"Logística inversa\"), explícalo con palabras sencillas o un ejemplo práctico en lugar de usar la palabra técnica.\n- Estructura visual: Usa párrafos muy cortos (máximo 2-3 líneas cada uno) y viñetas con emojis o guiones simples para facilitar la lectura rápida en el móvil.\n- Texto plano obligatorio: NO uses formato Markdown. Está estrictamente prohibido usar asteriscos (**), guiones bajos (_) o almohadillas (#) para títulos. LinkedIn no los formatea y se ven mal.\n- Llamado a la acción (CTA): Finaliza con una pregunta clara para invitar a la comunidad a comentar.\n- Hashtags: Incluye exactamente 3 hashtags al final (relevantes, comunes y en español).\n\nFORMATO DE SALIDA DESEADO (entrega únicamente el texto del post, sin saludos ni comentarios extra):\n[Línea de gancho]\n\n[Explicación de qué pasó en 2-3 frases simples]\n\n[Por qué es importante o qué cambia para los clientes/marcas - en 3 puntos breves]\n\n[Pregunta final para generar conversación]\n\n[3 Hashtags]"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        736,
+        128
+      ],
+      "id": "92057b2a-e802-4e99-a7b7-57db677c2b8e",
+      "name": "Redacta Post",
+      "credentials": {
+        "openAiApi": {
+          "id": "EHVYxEPEkYyDcmr0",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-image-1-mini"
+        },
+        "prompt": "=Crea una ilustración editorial corporativa, moderna y minimalista para acompañar una publicación de LinkedIn sobre el siguiente tema: \"{{ $('Redacta Post').item.json.output[0].content[0].text.split('\\n')[0] }}\".\n\nReglas estrictas de diseño:\n- Estilo: Diseño vectorial plano moderno, limpio y profesional, con paleta de colores azul marino, azul claro, blanco y detalles cálidos.\n- Composición: Una escena visual clara con íconos o elementos gráficos de comercio electrónico y negocios digitales.\n- Texto en la imagen: NO incluyas párrafos, listas, subtítulos ni bloques de texto. Si aparece texto, debe ser únicamente un concepto o titular corto de máximo 3 palabras, o preferiblemente ningún texto en absoluto (solo elementos visuales).",
+        "options": {
+          "quality": "high",
+          "size": "1024x1024"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        1040,
+        128
+      ],
+      "id": "dc0407e9-a39a-4c48-86c4-91fd5800b447",
+      "name": "Genera Imagen",
+      "credentials": {
+        "openAiApi": {
+          "id": "EHVYxEPEkYyDcmr0",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const noticias = $input.all().map(item => item.json);\n\n// Solo enviamos número y título limpio para no pasar los 4096 caracteres\nconst listaTexto = noticias.map((n, index) => {\n  const titulo = (n.title || 'Sin título').replace(/<[^>]*>?/gm, '');\n  return `${index + 1}. ${titulo}`;\n}).join('\\n');\n\nlet mensaje = `📰 Noticias de E-commerce disponibles:\\n\\n${listaTexto}\\n\\n👉 Responde con el número de la noticia que quieres publicar:`;\n\n// Recorte de seguridad por si los 20 títulos son muy largos\nif (mensaje.length > 4000) {\n  mensaje = mensaje.substring(0, 3950) + '...\\n\\n👉 Responde con el número:';\n}\n\nreturn [\n  {\n    json: {\n      mensajeTelegram: mensaje,\n      totalNoticias: noticias.length,\n      noticiasCompletas: noticias\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        128
+      ],
+      "id": "a67e7391-ad51-40a4-a7db-9c58af7b71a8",
+      "name": "Formatea Lista"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "9068878479",
+        "message": "={{ $json.mensajeTelegram }}",
+        "responseType": "freeText",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        576,
+        128
+      ],
+      "id": "7665e594-2403-429d-a4c9-d126d6b83c32",
+      "name": "Elegir Noticia",
+      "webhookId": "c97c2369-0bf7-43cb-8a57-bb86c4ad53ba",
+      "credentials": {
+        "telegramApi": {
+          "id": "vJ4eB6YBgQkh5iu0",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "person": "FcVoszmdcw",
+        "text": "={{ $('Redacta Post').item.json.output[0].content[0].text }}",
+        "shareMediaCategory": "IMAGE",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        1216,
+        128
+      ],
+      "id": "376f73a1-d450-43a4-a6ac-bcdac78722b7",
+      "name": "Publica post",
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "7nVFH8rYUixSH4Lg",
+          "name": "LinkedIn account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Inicio Automatizacion": {
+      "main": [
+        [
+          {
+            "node": "Busqueda Noticias",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Busqueda Noticias": {
+      "main": [
+        [
+          {
+            "node": "Elimina Noticias Duplicadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Elimina Noticias Duplicadas": {
+      "main": [
+        [
+          {
+            "node": "Formatea Lista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redacta Post": {
+      "main": [
+        [
+          {
+            "node": "Genera Imagen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Genera Imagen": {
+      "main": [
+        [
+          {
+            "node": "Publica post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatea Lista": {
+      "main": [
+        [
+          {
+            "node": "Elegir Noticia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "34d88084-b835-4ca8-8758-edee0af4d1de",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "93c3ce89d4c0c172ace77673486cd5c24ddcff6292b692481b873d2ab9aa5f89"
+  },
+  "nodeGroups": [],
+  "id": "bLqRAQu7pFTa2OJA",
+  "tags": []
+}
